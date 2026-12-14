@@ -59,7 +59,7 @@ jobs:
           fi
           umask 022
           make app CODESIGN_IDENTITY="$identity"
-          lipo -verify_arch arm64 build/novo/Fumes.app/Contents/MacOS/Fumes
+          lipo build/novo/Fumes.app/Contents/MacOS/Fumes -verify_arch arm64
 
       - name: Notarize and staple
         timeout-minutes: 25
@@ -73,6 +73,7 @@ jobs:
           trap 'rm -f "$NOTARY_KEY_PATH"' EXIT
           printf '%s\n' "$NOTARY_KEY" > "$NOTARY_KEY_PATH"
           unset NOTARY_KEY
+          umask 022
           make notarize
 
       - name: Package the stapled app and prepare the cask
