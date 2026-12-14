@@ -1,0 +1,14 @@
+.build/
+.swiftpm/
+build/
+.DS_Store
+xcuserdata/
+__pycache__/
+/design/icone/*
+!/design/icone/escolhido/
+/design/icone/escolhido/*
+!/design/icone/escolhido/*.png
+*.p8
+*.p12
+*.key
+local.mk

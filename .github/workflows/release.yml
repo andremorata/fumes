@@ -1,0 +1,109 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: macos-26
+    environment: release
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check tag and version
+        run: |
+          version=$(plutil -extract CFBundleShortVersionString raw Support/Info.plist)
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF_NAME" == "v$version" ]]; then
+            echo "::error::Expected tag v$version from Support/Info.plist"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "ZIP=build/novo/fumes-$version.zip" >> "$GITHUB_ENV"
+
+      - name: Test before importing the signing identity
+        timeout-minutes: 10
+        run: make test
+
+      - name: Sign with the imported Developer ID
+        env:
+          SIGNING_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          SIGNING_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+        run: |
+          umask 077
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(uuidgen)
+          p12="$RUNNER_TEMP/identity.p12"
+          trap 'rm -f "$p12"; security delete-keychain "$keychain"' EXIT
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          echo "$SIGNING_P12" | base64 --decode > "$p12"
+          security import "$p12" -k "$keychain" -P "$SIGNING_P12_PASSWORD" -T /usr/bin/codesign
+          rm "$p12"
+          unset SIGNING_P12 SIGNING_P12_PASSWORD
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user | xargs security list-keychains -d user -s "$keychain"
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk '/"Developer ID Application:/ {print $2}')
+          if ! [[ "$identity" =~ ^[A-Fa-f0-9]{40}$ ]]; then
+            echo "::error::Expected one Developer ID Application identity"
+            exit 1
+          fi
+          umask 022
+          make app CODESIGN_IDENTITY="$identity"
+          lipo -verify_arch arm64 build/novo/Fumes.app/Contents/MacOS/Fumes
+
+      - name: Notarize and staple
+        timeout-minutes: 25
+        env:
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          umask 077
+          export NOTARY_KEY_PATH="$RUNNER_TEMP/notary_key.p8"
+          trap 'rm -f "$NOTARY_KEY_PATH"' EXIT
+          printf '%s\n' "$NOTARY_KEY" > "$NOTARY_KEY_PATH"
+          unset NOTARY_KEY
+          make notarize
+
+      - name: Package the stapled app and prepare the cask
+        run: |
+          make zip
+          sha=$(shasum -a 256 "$ZIP" | cut -d' ' -f1)
+          sed -e "s/VERSION/$VERSION/" -e "s/SHA256/$sha/" design/fumes.rb > "$RUNNER_TEMP/fumes.rb"
+          ruby -c "$RUNNER_TEMP/fumes.rb"
+
+      - name: Publish the tagged release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$ZIP" --verify-tag --title "Fumes $VERSION" \
+            --generate-notes --notes "Requires macOS 14 or later on Apple silicon."
+
+      - name: Update the Homebrew cask
+        env:
+          TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/tap_key"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$TAP_DEPLOY_KEY" > "$key"
+          unset TAP_DEPLOY_KEY
+          export GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+          git clone --depth 1 git@github.com:andremorata/homebrew-tap.git "$RUNNER_TEMP/tap"
+          cd "$RUNNER_TEMP/tap"
+          cp "$RUNNER_TEMP/fumes.rb" Casks/fumes.rb
+          git config user.name "Fumes release"
+          git config user.email "${GITHUB_ACTOR}@users.noreply.github.com"
+          git add Casks/fumes.rb
+          git commit -m "Update Fumes to $VERSION"
+          git push origin HEAD
