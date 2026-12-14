@@ -46,6 +46,8 @@ def run(args, env, limit=10, cwd=None):
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     isolated = dict(PATH="/usr/bin:/bin", HOME=tmp, CFFIXED_USER_HOME=tmp)
+    # O python3 do PATH pode ser diferente do interpretador das CLIs falsas.
+    run(["/usr/bin/python3", "-c", "import json, os, signal, sys, time"], isolated, limit=60)
     out, err = run(["swift", "test", "-j", "4"], os.environ.copy(), limit=150)
     sys.stdout.buffer.write(out + err)
 

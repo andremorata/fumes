@@ -15,17 +15,21 @@ final class ClientTests: XCTestCase {
             try Self.server.write(to: fake, atomically: true, encoding: .utf8)
             try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fake.path)
         }
-        let client = CodexClient(timeout: real == nil ? 2 : 8, isolatedHome: home)
+        // A inicialização do Python conta no prazo. Os travamentos simulados duram 7 s.
+        let client = CodexClient(timeout: real == nil ? 5 : 8, isolatedHome: home)
         defer { client.stop() }
         var results: [Result<[Reading], CLIError>] = []
         client.receive = { results.append($0) }
         client.start(real ?? fake.path)
-        let until = Date().addingTimeInterval(real == nil ? 5 : 12)
+        let until = Date().addingTimeInterval(12)
         while results.count < (mode == "update" ? 2 : 1) && Date() < until {
             try await Task.sleep(for: .milliseconds(50))
         }
         client.stop()
         if real == nil {
+            if mode == "stall" || mode == "stallRead" {
+                XCTAssertTrue(fm.fileExists(atPath: home.appending(path: "stalled").path), mode)
+            }
             let pid = try XCTUnwrap(Int32(String(contentsOf: home.appending(path: "pid"), encoding: .utf8)))
             XCTAssertEqual(kill(pid, 0), -1)
             XCTAssertEqual(errno, ESRCH)
@@ -82,7 +86,7 @@ final class ClientTests: XCTestCase {
     private static let server = #"""
 #!/usr/bin/python3
 import json, os, signal, sys, time
-signal.alarm(8)
+signal.alarm(12)
 mode = os.path.basename(sys.argv[0])
 with open("pid", "x") as f:
     f.write(str(os.getpid()))
@@ -97,6 +101,7 @@ def send(obj):
     print(json.dumps(obj), flush=True)
 def hang():
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    open("stalled", "x").close()
     time.sleep(7)
 first = get("initialize")
 if mode == "stall": hang()

@@ -16,7 +16,7 @@ final class UsageTests: XCTestCase {
             try Self.fake.write(to: path, atomically: true, encoding: .utf8)
             try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: path.path)
         }
-        let client = UsageClient(provider, timeout: mode == "stall" ? 1 : 5, home: dir.path)
+        let client = UsageClient(provider, timeout: 5, home: dir.path)
         defer { client.stop() }
         var results = [Result<[Reading], CLIError>]()
         client.receive = { results.append($0) }
@@ -25,7 +25,8 @@ final class UsageTests: XCTestCase {
         if mode == "ok" || mode == "stall" {
             for _ in 0..<10 { client.refresh(path.path) }
         }
-        let deadline = Date().addingTimeInterval(7)
+        // O caso stall inclui uma segunda execução no mesmo cliente.
+        let deadline = Date().addingTimeInterval(12)
         while results.isEmpty && Date() < deadline { try await Task.sleep(for: .milliseconds(30)) }
         XCTAssertEqual(results.count, 1, "\(provider) / \(mode)")
         let result = try XCTUnwrap(results.first)
@@ -115,12 +116,12 @@ final class UsageTests: XCTestCase {
         let path = dir.appending(path: "stall")
         try Self.fake.write(to: path, atomically: true, encoding: .utf8)
         try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: path.path)
-        let client = UsageClient(.claude, timeout: 5, home: dir.path)
+        let client = UsageClient(.claude, timeout: 8, home: dir.path)
         defer { client.stop() }
         client.receive = { _ in XCTFail("Consulta cancelada publicou resposta") }
         client.start(path.path)
         let pidFile = dir.appending(path: "pid")
-        let deadline = Date().addingTimeInterval(3)
+        let deadline = Date().addingTimeInterval(5)
         while !fm.fileExists(atPath: pidFile.path) && Date() < deadline {
             try await Task.sleep(for: .milliseconds(25))
         }
