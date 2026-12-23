@@ -2,7 +2,7 @@
 
 [Português do Brasil](README.pt-BR.md)
 
-Fumes shows subscription usage in the menu bar on macOS 14 or later. **Cl** stands for Claude Code, **Co** for Codex, and **Ge** for Gemini (Antigravity). Each indicator shows the highest current usage percentage for that provider. Click a bar to see the history for that quota window. The vertical line shows how much time has elapsed.
+Fumes shows subscription usage in the menu bar on macOS 14 or later. The asterisk marks Claude Code, the terminal marks Codex, and the four-pointed star marks Gemini (Antigravity). Each indicator shows the highest current usage percentage for that provider. Click a bar to see the history for that quota window. The vertical line shows how much time has elapsed.
 
 The app follows your Mac’s language settings. To change just this app, open **System Settings → General → Language & Region → Applications**. Choose English or Brazilian Portuguese. European Portuguese also uses the Brazilian translation. English is the fallback. Dates, weekdays, and numbers follow your regional settings.
 

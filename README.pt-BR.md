@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-O Fumes mostra o uso das assinaturas na barra de menus do macOS 14 ou posterior. **Cl** é Claude Code, **Co** é Codex e **Ge** é Gemini (Antigravity). Cada indicador mostra o maior percentual de uso atual do provedor. Clique numa barra para ver o histórico daquela janela de cota. O traço vertical marca o tempo decorrido.
+O Fumes mostra o uso das assinaturas na barra de menus do macOS 14 ou posterior. O asterisco indica Claude Code, o terminal indica Codex e a estrela de quatro pontas indica Gemini (Antigravity). Cada indicador mostra o maior percentual de uso atual do provedor. Clique numa barra para ver o histórico daquela janela de cota. O traço vertical marca o tempo decorrido.
 
 O app segue o idioma do Mac. Para mudar apenas o idioma deste app, abra **Ajustes do Sistema → Geral → Idioma e Região → Aplicativos**. Escolha inglês ou português do Brasil. O português de Portugal também usa a tradução brasileira. O idioma padrão é inglês. Datas, dias da semana e números seguem os ajustes regionais.
 
