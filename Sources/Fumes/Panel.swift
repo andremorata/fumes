@@ -38,24 +38,27 @@ struct Indicator: View {
     var title: (text: Text, label: String) {
         var parts = model.demo ? [L("Demo")] : []
         var text = Text(verbatim: parts.first ?? "")
+        let separator = "  "
         for p in Provider.allCases where model.enabled(p) {
-            if !parts.isEmpty { text = text + Text(verbatim: "  ") }
+            if !parts.isEmpty { text = text + Text(verbatim: separator) }
             text = text + Text(Image(systemName: p.symbol)).fontWeight(.semibold)
             let readings = model.values[p] ?? []
             let current = readings.filter(model.current)
+            let suffix: String
             if let high = current.map(\.used).max() {
                 let value = percent(high)
                 let stale = current.count < readings.count
-                text = text + Text(verbatim: " " + value + (stale ? " !" : ""))
+                suffix = " " + value + (stale ? " !" : "")
                 parts.append(stale ? L("%@ %@, another window is out of date", p.displayName, value)
                                    : L("%@ %@", p.displayName, value))
             } else {
-                text = text + Text(verbatim: " —")
+                suffix = " —"
                 parts.append(L("%@ has no current data", p.displayName))
             }
+            text = text + Text(verbatim: suffix)
         }
         if parts.isEmpty { return (Text(appName), appName) }
-        return (text, L("%@. Highest usage by provider. %@", appName, parts.joined(separator: "  ")))
+        return (text, L("%@. Highest usage by provider. %@", appName, parts.joined(separator: separator)))
     }
 
     private func menuImage(_ text: Text) -> CGImage? {
