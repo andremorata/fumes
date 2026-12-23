@@ -56,6 +56,8 @@ with tempfile.TemporaryDirectory() as tmp:
     assert info["CFBundleIdentifier"] == "com.andremorata.fumes"
     assert info["CFBundleShortVersionString"] == plistlib.loads(Path("Support/Info.plist").read_bytes())["CFBundleShortVersionString"]
     assert not (bundle / "Helpers").exists()
+    for asset in ("claude.svg", "codex.svg", "gemini.svg", "LobeIcons-LICENSE.txt"):
+        assert (bundle / "Resources" / asset).read_bytes() == (Path("Sources/FumesCore/Resources") / asset).read_bytes()
     if Path("design/icone/escolhido/1024.png").exists():
         icon = bundle / "Resources" / info["CFBundleIconFile"]
         icons = root / "AppIcon.iconset"

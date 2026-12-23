@@ -23,11 +23,11 @@ private extension Provider {
         case .gemini: return .blue
         }
     }
-    var symbol: String {
+    var logoName: String {
         switch self {
-        case .claude: return "asterisk"
-        case .codex: return "terminal.fill"
-        case .gemini: return "sparkle"
+        case .claude: return "claude"
+        case .codex: return "codex"
+        case .gemini: return "gemini"
         }
     }
 }
@@ -35,13 +35,28 @@ private extension Provider {
 struct Indicator: View {
     @ObservedObject var model: Monitor
 
+    static let logos: [Provider: NSImage] = {
+        var images = [Provider: NSImage]()
+        for provider in Provider.allCases {
+            guard let url = textBundle.url(forResource: provider.logoName, withExtension: "svg"),
+                  let image = NSImage(contentsOf: url) else { continue }
+            image.size = NSSize(width: 15, height: 15)
+            images[provider] = image
+        }
+        return images
+    }()
+
     var title: (text: Text, label: String) {
         var parts = model.demo ? [L("Demo")] : []
         var text = Text(verbatim: parts.first ?? "")
         let separator = "  "
         for p in Provider.allCases where model.enabled(p) {
             if !parts.isEmpty { text = text + Text(verbatim: separator) }
-            text = text + Text(Image(systemName: p.symbol)).fontWeight(.semibold)
+            if let logo = Self.logos[p] {
+                text = text + Text(Image(nsImage: logo)).baselineOffset(-3)
+            } else {
+                text = text + Text(verbatim: String(p.displayName.prefix(2)))
+            }
             let readings = model.values[p] ?? []
             let current = readings.filter(model.current)
             let suffix: String

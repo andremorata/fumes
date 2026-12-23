@@ -2,7 +2,7 @@
 
 [Português do Brasil](README.pt-BR.md)
 
-Fumes shows subscription usage in the menu bar on macOS 14 or later. The asterisk marks Claude Code, the terminal marks Codex, and the four-pointed star marks Gemini (Antigravity). Each indicator shows the highest current usage percentage for that provider. Click a bar to see the history for that quota window. The vertical line shows how much time has elapsed.
+Fumes shows subscription usage in the menu bar on macOS 14 or later. Next to each logo, you’ll see the highest current usage percentage for Claude Code, Codex, or Gemini (Antigravity). Click a bar to see the history for that quota window. The vertical line shows how much time has elapsed.
 
 The app follows your Mac’s language settings. To change just this app, open **System Settings → General → Language & Region → Applications**. Choose English or Brazilian Portuguese. European Portuguese also uses the Brazilian translation. English is the fallback. Dates, weekdays, and numbers follow your regional settings.
 
@@ -17,6 +17,8 @@ brew install --cask andremorata/tap/fumes
 [Homebrew 6](https://docs.brew.sh/Tap-Trust) trusts just this cask when you use its full name. No separate `brew trust` command is needed.
 
 Fumes is free under the [MIT license](LICENSE). It’s an independent project with no affiliation with Anthropic, OpenAI, or Google.
+
+The monochrome logos come from [Lobe Icons](https://github.com/lobehub/lobe-icons/tree/c71762f85b4eb965f369de91a1063cd5cebbd623/packages/static-svg/icons) under its [MIT license](Sources/FumesCore/Resources/LobeIcons-LICENSE.txt). The trademarks belong to their respective owners.
 
 ## Build, test, and open
 

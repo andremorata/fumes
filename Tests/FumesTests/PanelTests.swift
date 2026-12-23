@@ -5,6 +5,21 @@ import FumesCore
 
 @MainActor
 final class PanelTests: XCTestCase {
+    func testMenuLogosRenderAtMenuSize() throws {
+        for provider in Provider.allCases {
+            let logo = try XCTUnwrap(Indicator.logos[provider])
+            let renderer = ImageRenderer(content: Image(nsImage: logo))
+            let bitmap = NSBitmapImageRep(cgImage: try XCTUnwrap(renderer.cgImage))
+            XCTAssertEqual(bitmap.pixelsWide, 15)
+            XCTAssertEqual(bitmap.pixelsHigh, 15)
+            let ink = (0..<15).flatMap { x in
+                (0..<15).compactMap { y in bitmap.colorAt(x: x, y: y)?.alphaComponent }
+            }.reduce(0, +)
+            XCTAssertGreaterThan(ink, 30, provider.rawValue)
+            XCTAssertLessThan(ink, 200, provider.rawValue)
+        }
+    }
+
     func testIndicatorNamesEachEnabledProviderAndItsHighestCurrentUsage() {
         let monitor = Monitor(demo: true)
         monitor.showDemo()
