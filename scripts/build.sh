@@ -21,7 +21,7 @@ cp "$bin/Fumes" "$app/Contents/MacOS/"
 strip -S -no_code_signature_warning "$app/Contents/MacOS/Fumes"
 resources="$bin/Fumes_FumesCore.bundle"
 if [[ -d "$resources/Contents/Resources" ]]; then resources="$resources/Contents/Resources"; fi
-cp -R "$resources"/*.lproj "$app/Contents/Resources/"
+cp -R "$resources"/*.lproj "$resources"/*.svg "$resources"/LobeIcons-LICENSE.txt "$app/Contents/Resources/"
 cp Support/Info.plist "$app/Contents/"
 plist="$app/Contents/Info.plist"
 plutil -replace CFBundleVersion -string "$(date +%y%m%d.%H%M)" "$plist"

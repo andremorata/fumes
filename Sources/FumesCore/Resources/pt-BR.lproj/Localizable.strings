@@ -1,13 +1,9 @@
 "Claude Code" = "Claude Code";
 "Codex" = "Codex";
 "Gemini (Antigravity)" = "Gemini (Antigravity)";
-"Cl" = "Cl";
-"Co" = "Co";
-"Ge" = "Ge";
 "Demo" = "Demo";
 "%@ %@, another window is out of date" = "%@ %@, outra janela está desatualizada";
 "%@ %@" = "%@ %@";
-"%@ —" = "%@ —";
 "%@ has no current data" = "%@ sem leitura atual";
 "%@. Highest usage by provider. %@" = "%@. Maior uso por provedor. %@";
 "DEMO" = "DEMONSTRAÇÃO";

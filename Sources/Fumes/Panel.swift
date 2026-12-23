@@ -23,11 +23,11 @@ private extension Provider {
         case .gemini: return .blue
         }
     }
-    var abbreviation: String {
+    var logoName: String {
         switch self {
-        case .claude: return L("Cl")
-        case .codex: return L("Co")
-        case .gemini: return L("Ge")
+        case .claude: return "claude"
+        case .codex: return "codex"
+        case .gemini: return "gemini"
         }
     }
 }
@@ -35,27 +35,61 @@ private extension Provider {
 struct Indicator: View {
     @ObservedObject var model: Monitor
 
-    private func title(full: Bool) -> String {
-        var parts = [String]()
-        if model.demo { parts.append(L("Demo")) }
+    static let logos: [Provider: NSImage] = {
+        var images = [Provider: NSImage]()
+        for provider in Provider.allCases {
+            guard let url = textBundle.url(forResource: provider.logoName, withExtension: "svg"),
+                  let image = NSImage(contentsOf: url) else { continue }
+            image.size = NSSize(width: 15, height: 15)
+            images[provider] = image
+        }
+        return images
+    }()
+
+    var title: (text: Text, label: String) {
+        var parts = model.demo ? [L("Demo")] : []
+        var text = Text(verbatim: parts.first ?? "")
+        let separator = "  "
         for p in Provider.allCases where model.enabled(p) {
-            let name = full ? p.displayName : p.abbreviation
+            if !parts.isEmpty { text = text + Text(verbatim: separator) }
+            if let logo = Self.logos[p] {
+                text = text + Text(Image(nsImage: logo)).baselineOffset(-3)
+            } else {
+                text = text + Text(verbatim: String(p.displayName.prefix(2)))
+            }
             let readings = model.values[p] ?? []
             let current = readings.filter(model.current)
+            let suffix: String
             if let high = current.map(\.used).max() {
-                let usage = L("%@ %@", name, percent(high))
-                if current.count == readings.count { parts.append(usage) }
-                else { parts.append(full ? L("%@ %@, another window is out of date", name, percent(high)) : usage + " !") }
+                let value = percent(high)
+                let stale = current.count < readings.count
+                suffix = " " + value + (stale ? " !" : "")
+                parts.append(stale ? L("%@ %@, another window is out of date", p.displayName, value)
+                                   : L("%@ %@", p.displayName, value))
             } else {
-                parts.append(full ? L("%@ has no current data", name) : L("%@ —", name))
+                suffix = " —"
+                parts.append(L("%@ has no current data", p.displayName))
             }
+            text = text + Text(verbatim: suffix)
         }
-        return parts.isEmpty ? appName : parts.joined(separator: "  ")
+        if parts.isEmpty { return (Text(appName), appName) }
+        return (text, L("%@. Highest usage by provider. %@", appName, parts.joined(separator: separator)))
+    }
+
+    private func menuImage(_ text: Text) -> CGImage? {
+        // MenuBarExtra precisa de uma única imagem para preservar símbolos intercalados com texto.
+        let renderer = ImageRenderer(content: text.font(.system(size: 13)).monospacedDigit())
+        renderer.scale = 2
+        return renderer.cgImage
     }
 
     var body: some View {
-        Text(title(full: false)).monospacedDigit()
-            .accessibilityLabel(L("%@. Highest usage by provider. %@", appName, title(full: true)))
+        let title = title
+        if let image = menuImage(title.text) {
+            Image(image, scale: 2, label: Text(title.label)).renderingMode(.template)
+        } else {
+            title.text.monospacedDigit().accessibilityLabel(title.label)
+        }
     }
 }
 
